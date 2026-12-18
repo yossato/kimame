@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>横浜市内のコーヒー豆店一覧</title>
+<style>
+  :root {
+    --bg: #faf7f2; --card: #fff; --ink: #2b211b; --muted: #7a6a5f;
+    --accent: #7b4a2a; --line: #e8dfd4; --chip: #f1e7dc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1c1714; --card: #26201c; --ink: #f0e8e0; --muted: #b3a597;
+      --accent: #e0a878; --line: #3a312b; --chip: #352c26; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.6; }
+  header { padding: 32px 20px 12px; max-width: 960px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  header p { margin: 0; color: var(--muted); font-size: .9rem; }
+  .controls { max-width: 960px; margin: 0 auto; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .controls input, .controls select { font: inherit; padding: 8px 10px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--card); color: var(--ink); }
+  .controls input[type=search] { flex: 1 1 220px; }
+  .controls label { font-size: .9rem; display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  #count { color: var(--muted); font-size: .85rem; margin-left: auto; }
+  main { max-width: 960px; margin: 0 auto; padding: 8px 20px 40px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+  .card h2 { font-size: 1.05rem; margin: 0; }
+  .area { color: var(--muted); font-size: .85rem; }
+  .addr { font-size: .85rem; }
+  .note { font-size: .9rem; margin: 4px 0; }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag { background: var(--chip); color: var(--accent); font-size: .75rem; padding: 2px 8px; border-radius: 999px; }
+  .links { margin-top: auto; display: flex; gap: 12px; font-size: .85rem; padding-top: 6px; }
+  a { color: var(--accent); }
+  footer { max-width: 960px; margin: 0 auto; padding: 0 20px 40px; color: var(--muted); font-size: .8rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>横浜市内のコーヒー豆店一覧</h1>
+  <p>自家焙煎の豆が買えるお店のまとめ。営業時間や生豆の持ち込み可否は行く前にお店へ確認してください。</p>
+</header>
+
+<div class="controls">
+  <input type="search" id="q" placeholder="店名・駅・特徴で検索">
+  <select id="ward"><option value="">すべての区</option></select>
+  <label><input type="checkbox" id="onsite"> 注文後に焙煎</label>
+  <label><input type="checkbox" id="green"> 生豆が買える</label>
+  <span id="count"></span>
+</div>
+
+<main id="list"></main>
+
+<footer>
+  情報は2026年12月時点でウェブ記事などから集めたもので、変わっている可能性があります。
+  出典：<a href="https://coffee-labo.co.jp/recommended-coffee-specialty-cafes-in-yokohama/">coffee labo</a>、
+  <a href="https://hamakore.yokohama/fresh-roastery-coffee-tonya-yokohama-report/">はまこれ横浜</a> ほか各店の紹介記事。
+</footer>
+
+<script>
+// onsite: 注文を受けてから焙煎 / green: 生豆の販売あり
+const shops = [
+  { name: "フレッシュロースター珈琲問屋 天王町本店", ward: "保土ケ谷区", station: "天王町駅",
+    note: "生豆の種類がとても多く、選んだ豆を店頭ですぐ焙煎してくれる。",
+    onsite: true, green: true, url: "https://hamakore.yokohama/fresh-roastery-coffee-tonya-yokohama-report/", urlLabel: "紹介記事" },
+  { name: "珈琲問屋 横浜西店", ward: "西区", station: "横浜駅 徒歩約5分", addr: "西区北幸2-5-13 西口幸ビル",
+    note: "100種類以上の豆を扱い、注文ごとに焙煎。", onsite: true, green: true,
+    url: "https://hamakore.yokohama/fresh-roastery-coffee-tonya-yokohama-report/", urlLabel: "紹介記事" },
+  { name: "珈琲焙煎問屋 まめや本舗 伊勢佐木町本店", ward: "中区", station: "黄金町駅 徒歩約7分", addr: "中区伊勢佐木町5-126",
+    note: "特許取得の自社焙煎機で、注文ごとに焙煎。", onsite: true },
+  { name: "焙煎珈琲豆屋 ぐらんあみ", ward: "港北区", station: "綱島駅 徒歩約7分", addr: "港北区綱島西2-13-7 パールマンション1F",
+    note: "焙煎度合いを選んでその場で焙煎。豆販売専門。", onsite: true },
+  { name: "自家焙煎ジャスト珈琲", ward: "旭区", station: "笹野台",
+    note: "注文を受けてから生豆を焙煎する。", onsite: true, url: "https://rarea.events/event/99495", urlLabel: "紹介記事" },
+  { name: "きまめ屋ビーンズ", ward: "港北区", station: "",
+    note: "自家焙煎のお店。生豆のままでも買える。", green: true, url: "http://kimameya-beans.com/", urlLabel: "公式サイト" },
+  { name: "堀口珈琲 横浜ロースタリー", ward: "", station: "",
+    note: "焙煎工場の見学やブレンド体験ができる。", url: "https://hamakore.yokohama/horiguchi-coffee-yokohama-roastery-report/", urlLabel: "紹介記事" },
+  { name: "横浜元町珈琲", ward: "中区", station: "山手駅 徒歩約3分", addr: "中区大和町2-48",
+    note: "直火式焙煎機で自家焙煎。雑貨も販売。" },
+  { name: "ツキコヤ ビーンズ ショップ 横浜中華街", ward: "中区", station: "元町・中華街駅 徒歩約4分", addr: "中区山下町106",
+    note: "インフューズドやバレルエイジドなど、特殊な加工の豆がそろう。" },
+  { name: "god valley coffee roastery", ward: "中区", station: "山手駅 徒歩約3分", addr: "中区豆口台4",
+    note: "特注の焙煎機で自家焙煎。カード・電子マネー不可。" },
+  { name: "カフェハンズ", ward: "中区", station: "根岸駅 徒歩約7分", addr: "中区根岸町3-143",
+    note: "ハンドピックで欠点豆を除いた豆。100g単位で買える。" },
+  { name: "TERA COFFEE and ROASTER 白楽店", ward: "神奈川区", station: "白楽駅 徒歩約1分", addr: "神奈川区白楽129",
+    note: "農園から輸送まで管理された豆を扱う自家焙煎店。" },
+  { name: "自家焙煎 星川珈琲", ward: "保土ケ谷区", station: "星川駅 徒歩約3分", addr: "保土ケ谷区星川2-2-5 大村ハイツ101",
+    note: "時期によって変わる旬の豆を扱う。" },
+  { name: "405 コーヒーロースターズ", ward: "西区", station: "戸部駅 徒歩約9分", addr: "西区中央2-24-6（西前市場内）",
+    note: "低温長時間焙煎。カード・電子マネー不可。" },
+  { name: "コーヒースタイル ユーシーシー 横浜店", ward: "西区", station: "横浜駅 徒歩約2分", addr: "西区南幸1-5-1 ジョイナス地下1F",
+    note: "食べ物や場面に合わせたブレンドがそろう。" },
+  { name: "三本珈琲店 CIAL横浜店", ward: "西区", station: "横浜駅 徒歩約2分", addr: "西区南幸1-1-1 CIAL横浜 B2F",
+    note: "横浜の老舗焙煎会社の直営店。" },
+  { name: "COFFEE BEANS Cle de YOKOHAMA 横浜タカシマヤ店", ward: "西区", station: "横浜駅 徒歩約2分", addr: "西区南幸1-6-31 横浜タカシマヤ",
+    note: "浅煎りから深煎りまでブレンドが豊富。" },
+];
+
+const $ = id => document.getElementById(id);
+const wards = [...new Set(shops.map(s => s.ward).filter(Boolean))].sort();
+wards.forEach(w => $("ward").insertAdjacentHTML("beforeend", `<option>${w}</option>`));
+
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+
+function render() {
+  const q = $("q").value.trim().toLowerCase();
+  const ward = $("ward").value;
+  const list = shops.filter(s =>
+    (!ward || s.ward === ward) &&
+    (!$("onsite").checked || s.onsite) &&
+    (!$("green").checked || s.green) &&
+    (!q || [s.name, s.ward, s.station, s.addr, s.note].join(" ").toLowerCase().includes(q)));
+  $("count").textContent = `${list.length} 件`;
+  $("list").innerHTML = list.map(s => {
+    const map = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(s.name + " 横浜");
+    const tags = [s.onsite && "注文後に焙煎", s.green && "生豆販売"].filter(Boolean)
+      .map(t => `<span class="tag">${t}</span>`).join("");
+    const area = [s.ward, s.station].filter(Boolean).join("・") || "横浜市";
+    return `<article class="card">
+      <h2>${esc(s.name)}</h2>
+      <div class="area">${esc(area)}</div>
+      ${s.addr ? `<div class="addr">${esc(s.addr)}</div>` : ""}
+      <p class="note">${esc(s.note)}</p>
+      ${tags ? `<div class="tags">${tags}</div>` : ""}
+      <div class="links">
+        <a href="${map}" target="_blank" rel="noopener">地図で見る</a>
+        ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.urlLabel)}</a>` : ""}
+      </div>
+    </article>`;
+  }).join("");
+}
+["q", "ward", "onsite", "green"].forEach(id => $(id).addEventListener("input", render));
+render();
+</script>
+</body>
+</html>
